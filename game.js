@@ -2,18 +2,25 @@
   'use strict';
   const canvas = document.querySelector('#game');
   const ctx = canvas.getContext('2d');
-  let view3d;
+  const cameraButton = document.querySelector('#camera');
+  const map = document.querySelector('#map');
+  const chart = map.getContext('2d');
+  let view3d, firstPerson = false;
   if (window.createFlightView) {
     import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js')
       .then(THREE => {
         view3d = window.createFlightView(THREE, canvas, useCanvas);
         resize();
+        cameraButton.hidden = false;
       }).catch(useCanvas);
   }
   function useCanvas(error) {
     console.warn('Bociaust — widok 2D', error);
     view3d?.dispose();
     view3d = null;
+    cameraButton.hidden = true;
+    firstPerson = false;
+    map.hidden = true;
     document.querySelector('#edition').textContent = 'FLIGHT STUDY / 2D';
   }
   const overlay = document.querySelector('#overlay');
@@ -25,6 +32,15 @@
   const collectionLabel = document.querySelector('#collection');
   const timerLabel = document.querySelector('#timer');
   const biomeLabel = document.querySelector('#biome');
+  function changeView() {
+    if (!view3d) return;
+    firstPerson = !firstPerson;
+    cameraButton.setAttribute('aria-pressed',String(firstPerson));
+    cameraButton.title = firstPerson ? 'Widok z boku (V)' : 'Widok z oczu bociana (V)';
+    map.hidden = !firstPerson;
+    canvas.focus({preventScroll:true});
+  }
+  cameraButton.addEventListener('click',changeView);
   // Create audio only after a user gesture (also works on touch devices).
   let audioContext, masterGain, wingNoise, muted = false;
   const voices = new Set();
@@ -291,10 +307,34 @@
     altitude.textContent=Math.max(0,Math.round((414-bird.y-19)/8));
     collectItems();updateHud();
   }
+  function drawMap() {
+    chart.setTransform(map.width/W,0,0,map.height/H,0,0);
+    chart.clearRect(0,0,W,H);
+    for (const {x,y,w,item} of platforms) {
+      chart.fillStyle = item.collected ? '#739294' : '#dcf1be';
+      chart.fillRect(x,y,w,14);
+      if (!item.collected) {
+        chart.fillStyle = '#ffcb5d';
+        chart.beginPath();
+        chart.arc(item.x,y-36,22,0,Math.PI*2);
+        chart.fill();
+      }
+    }
+    chart.save();
+    chart.translate(Math.max(38,Math.min(W-38,bird.x)),Math.min(H-32,bird.y));
+    chart.scale(bird.facing,1);
+    chart.beginPath();
+    chart.moveTo(41,0);chart.lineTo(-30,-32);chart.lineTo(-20,0);chart.lineTo(-30,32);
+    chart.closePath();
+    chart.lineWidth=10;chart.strokeStyle='#14303d';chart.stroke();
+    chart.fillStyle='#ff7652';chart.fill();
+    chart.restore();
+  }
   function draw() {
     if (view3d) {
       try {
-        view3d.draw({platforms, biome, time, bird, particles, collectibleScale});
+        view3d.draw({platforms, biome, time, bird, particles, collectibleScale, firstPerson});
+        if (firstPerson) drawMap();
         return;
       } catch (error) {
         useCanvas(error);
@@ -329,8 +369,17 @@
     if(mode==='transition'||mode==='finished'||(mode==='paused'&&resumeMode==='transition'))return;
     loadLevel(level);mode='ready';start();
   });
-  const accepted=['Space','ArrowLeft','ArrowRight','KeyA','KeyD','KeyP','Escape'];
-  window.addEventListener('keydown',e=>{if(!accepted.includes(e.code))return;if(e.target instanceof HTMLButtonElement&&e.code==='Space')return;e.preventDefault();if(e.repeat)return;if(e.code==='KeyP'||e.code==='Escape'){pause();return;}if(e.code==='Space'&&(mode==='ready'||mode==='paused'))start();if(mode==='playing')keys.add(e.code);});
+  const accepted=['Space','ArrowLeft','ArrowRight','KeyA','KeyD','KeyP','Escape','KeyV'];
+  window.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.altKey||e.metaKey||!accepted.includes(e.code))return;
+    if(e.target instanceof HTMLButtonElement&&e.code==='Space')return;
+    e.preventDefault();
+    if(e.repeat)return;
+    if(e.code==='KeyV'){changeView();return;}
+    if(e.code==='KeyP'||e.code==='Escape'){pause();return;}
+    if(e.code==='Space'&&(mode==='ready'||mode==='paused'))start();
+    if(mode==='playing')keys.add(e.code);
+  });
   window.addEventListener('keyup',e=>keys.delete(e.code));
   window.addEventListener('blur',()=>{keys.clear();if(mode==='playing'||mode==='transition')pause();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode==='playing'||mode==='transition'))pause();});

@@ -12,6 +12,8 @@ window.createFlightView = function createFlightView(T, canvas, onFailure) {
   renderer.autoClear = false;
   const camera = new T.PerspectiveCamera(2*Math.atan(H/(2*distance))*180/Math.PI, W/H, 10, 4000);
   camera.position.z = distance;
+  const eyes = new T.PerspectiveCamera(82,W/H,1,1600);
+  foreground.add(eyes);
   const sun = new T.DirectionalLight(0xffefd0, 2.15);
   sun.position.set(-4,7,3);
   scene.add(sun, new T.HemisphereLight(0xfffaff,0x9ca5c3,1.8));
@@ -162,6 +164,11 @@ window.createFlightView = function createFlightView(T, canvas, onFailure) {
   }
 
   const white='#fff9eb', black='#1e2736', red='#f5562c';
+  // The bill stays in camera space so it cannot clip into an approaching island.
+  const bill=mesh(eyes,cone,material(red),0,-5.7,-6.8,1.8,10,1);
+  bill.rotation.x=-Math.PI/2+.09;
+  const billTip=mesh(eyes,cone,material('#ff9651'),0,-5.32,-6.8,.85,10,.72);
+  billTip.rotation.x=bill.rotation.x;
   const stork=group(foreground);
   const wings=[],legs=[];
   oval(stork,white,0,1,0,18,10,9);
@@ -266,36 +273,64 @@ window.createFlightView = function createFlightView(T, canvas, onFailure) {
     motes.instanceColor.needsUpdate=true;
   }
 
+  function eyeView(b) {
+    const x=b.x-W/2+16*b.facing, y=H/2-b.y+19;
+    eyes.position.set(x,y,0);
+    eyes.lookAt(x+100*b.facing,y-18-b.vy*.044,0);
+    sky.repeat.set(.78,.78);
+    sky.offset.set(.11+b.facing*.06+(b.x/W-.5)*.08,.22*(1-Math.min(1,b.y/H)));
+  }
+
   let firstPlatform;
-  function draw({platforms,biome,time,bird,particles,collectibleScale}) {
+  function draw({platforms,biome,time,bird,particles,collectibleScale,firstPerson}) {
     if(firstPlatform!==platforms[0]){
       firstPlatform=platforms[0];
       landscape(biome);
       rimMat.color.set(firstPlatform.item.golden?'#ffdc62':biome.accent);
       platforms.forEach((p,i)=>{
         const {root,base,decor}=islands[i];
-        root.position.set(p.x+p.w/2-W/2,H/2-p.y,0);
         base.scale.set(p.w/2,p.depth,39);
         decor.scale.x=p.w/2;
         tokens[i].setup(p.item);
       });
     }
-    platforms.forEach(({item},i)=>{
+    const active=firstPerson?eyes:camera;
+    if(firstPerson) eyeView(bird);
+    else {
+      sky.repeat.set(1,1);
+      sky.offset.set(0,0);
+    }
+    stork.visible=!firstPerson;
+    eyes.visible=firstPerson;
+    platforms.forEach(({item,x,y,w,depth},i)=>{
+      const island=islands[i].root;
+      // The simulation wraps from x=1235 to x=-35. Show the next pass ahead.
+      const passed=bird.facing>0 ? bird.x>x+w+10 : bird.x<x-10;
+      const offset=firstPerson && passed ? bird.facing*(W+70) : 0;
+      island.position.set(x+w/2-W/2+offset,H/2-y,0);
+      island.rotation.x=firstPerson?0:.27;
+      const under=H/2-eyes.position.y-y;
+      island.visible=!(firstPerson && under>=-3 && under<depth &&
+        Math.abs(eyes.position.x-island.position.x)<w/2+6);
       const {root,badge,check}=tokens[i];
       badge.visible=!item.collected;
       check.visible=item.collected;
-      const size=Math.pow(collectibleScale,.77);
+      const ahead=(item.x-W/2+offset-eyes.position.x)*bird.facing;
+      const size=firstPerson?T.MathUtils.clamp(ahead/150,.22,1.55):Math.pow(collectibleScale,.77);
       const lift=item.collected?0:Math.max(0,16*size-21);
-      root.position.set(item.x-W/2,H/2-item.y+lift+Math.sin(time*2+i)*2,0);
+      root.position.set(item.x-W/2+offset,H/2-item.y+lift+Math.sin(time*2+i)*2,0);
+      root.visible=!firstPerson || ahead>5;
+      root.quaternion.copy(active.quaternion);
       root.scale.setScalar(size);
       badge.rotation.y=.12*Math.sin(time*1.6+i);
     });
     fly(bird,time,platforms,Math.min(1.55,Math.max(1,collectibleScale*.44)));
+    if(firstPerson)shadow.visible=false;
     sparkle(time,particles,biome);
     renderer.clear();
-    renderer.render(scene,camera);
+    renderer.render(scene,active);
     renderer.clearDepth();
-    renderer.render(foreground,camera);
+    renderer.render(foreground,active);
     if(!surface.isConnected){
       canvas.after(surface);
       document.querySelector('#edition').textContent='FLIGHT STUDY / 3D';

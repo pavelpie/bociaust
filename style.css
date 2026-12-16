@@ -15,6 +15,23 @@
 .flight-view{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .game-top,.game-bottom{text-shadow:0 1px 5px #10242c}
 .game-top button{background:#152e38a8}
+#camera:not([hidden]){display:inline-flex;align-items:center}
+#camera[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:#102831df}
+.game-shell:has(#camera[aria-pressed=true]) .game-bottom{
+  color:#f1f8e6;background:linear-gradient(transparent,#0b202bcc);
+}
+#map[hidden]{display:none}
+#map{
+  position:absolute;z-index:1;pointer-events:none;left:2%;bottom:12%;
+  width:clamp(112px,19%,226px);height:auto;aspect-ratio:1200/580;
+  background:#10232cdc;border:1px solid #fff4;border-radius:10px;
+}
+@media(max-width:760px){
+  .game-top>div{gap:4px}
+  .game-top button{padding:6px;min-width:34px;min-height:34px}
+  .game-top button span{display:none}
+  #map{bottom:16%;width:26%;min-width:100px}
+}
 .overlay.ready{
   justify-content:flex-end;
   padding-bottom:4%;

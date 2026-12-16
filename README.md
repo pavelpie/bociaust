@@ -8,12 +8,13 @@ Otwórz `index.html` w przeglądarce. Gra nie wymaga instalacji ani budowania. W
 
 Na GitHub Pages w głównym katalogu gałęzi `main` powinny być razem `index.html`, `style.css`, `levels.js`, `scene3d.js` i `game.js`. W repozytorium wybierz Settings → Pages → Deploy from a branch → main → / (root).
 
-Odwołania do lokalnych plików CSS i JavaScript w `index.html` mają wspólny numer wersji `?v=2`. Przy aktualizacji zwiększ wszystkie cztery numery o 1 raz na zestaw zmian i opublikuj także `index.html`. Po odświeżeniu strony przeglądarka pobierze pliki pod nowymi adresami.
+Odwołania do lokalnych plików CSS i JavaScript w `index.html` mają wspólny numer wersji `?v=3`. Przy aktualizacji zwiększ wszystkie cztery numery o 1 raz na zestaw zmian i opublikuj także `index.html`. Po odświeżeniu strony przeglądarka pobierze pliki pod nowymi adresami.
 
 ## Zasady i sterowanie
 
 - **A/D lub ←/→** — kierunek lotu z bezwładnością.
 - **Spacja** — machnięcie skrzydłami; przytrzymanie powtarza ruch.
+- **V lub przycisk z okiem** przełącza między widokiem bocznym a widokiem z oczu bociana w trybie 3D. Na minimapie pomarańczowa strzałka pokazuje pozycję i kierunek bociana, a złote kropki oznaczają pozostałe skarby. Sterowanie jest takie samo w obu widokach.
 - Dotknij bocianem przedmiotu na wyspie, aby go zebrać. Możesz wylądować lub zebrać go w locie.
 - Po komplecie 6/6 pojawia się czas poziomu i suma czasów ukończonych poziomów. Następny poziom zaczyna się automatycznie po 3,5 s; przycisk pozwala przejść od razu.
 - **P/Escape** — pauza; zatrzymuje również odliczanie do kolejnego poziomu. Utrata fokusu okna także pauzuje grę.
