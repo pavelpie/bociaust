@@ -4,11 +4,11 @@ Spokojna gra przeglądarkowa inspirowana Joust. Bocian zbiera po jednym jajku, k
 
 ## Uruchomienie i publikacja
 
-Otwórz `index.html` w przeglądarce. Bez instalacji i budowania. Google Fonts są opcjonalne; offline działają fonty systemowe.
+Otwórz `index.html` w przeglądarce. Gra nie wymaga instalacji ani budowania. Widok 3D korzysta z WebGL 2 i pobiera Three.js 0.180.0 z jsDelivr. Do czasu załadowania biblioteki, w razie błędu pobierania lub przy braku WebGL działa widok 2D.
 
-Na GitHub Pages umieść razem: `index.html`, `style.css`, **`levels.js`** i `game.js`. Plik `levels.js` jest nowym, wymaganym elementem gry. W repozytorium ustaw Settings → Pages → Deploy from a branch → main → / (root).
+Na GitHub Pages w głównym katalogu gałęzi `main` powinny być razem `index.html`, `style.css`, `levels.js`, `scene3d.js` i `game.js`. W repozytorium wybierz Settings → Pages → Deploy from a branch → main → / (root).
 
-Odwołania do CSS i JavaScript w `index.html` mają wspólny numer wersji `?v=1`. Przy kolejnych zmianach któregokolwiek z tych plików zwiększ wszystkie trzy numery o 1 (raz na zestaw zmian) i opublikuj także `index.html`. Nowy adres zasobu pozwala ominąć jego poprzednią kopię w pamięci przeglądarki po pobraniu aktualnego HTML; nie przeładowuje już otwartej gry.
+Odwołania do lokalnych plików CSS i JavaScript w `index.html` mają wspólny numer wersji `?v=2`. Przy aktualizacji zwiększ wszystkie cztery numery o 1 raz na zestaw zmian i opublikuj także `index.html`. Po odświeżeniu strony przeglądarka pobierze pliki pod nowymi adresami.
 
 ## Zasady i sterowanie
 
@@ -19,7 +19,7 @@ Odwołania do CSS i JavaScript w `index.html` mają wspólny numer wersji `?v=1`
 - **P/Escape** — pauza; zatrzymuje również odliczanie do kolejnego poziomu. Utrata fokusu okna także pauzuje grę.
 - **Powtórz poziom** — reset przedmiotów i czasu bieżącego poziomu, z zachowaniem jego układu i poprzednich wyników. Nie działa podczas podsumowania.
 - Upadek przenosi do gniazda i zachowuje zebrane przedmioty oraz czas. Boczne krawędzie zawijają lot.
-- **Dźwięk wł./wył.** — efekty skrzydeł, oderwania i zbierania. Każdy rodzaj przedmiotu ma inną wysokość dźwięku, ostatni przedmiot daje dłuższą melodię.
+- **Dźwięk wł./wył.** — efekty skrzydeł, oderwania i zbierania. Każdy rodzaj przedmiotu ma inny odgłos pękającej bańki. Ostatni trwa dłużej.
 - Na telefonie działają przyciski dotykowe.
 
 Po poziomie 100 gra pokazuje łączny i średni czas. Przycisk „Nowa wyprawa” losuje nową kampanię od poziomu 1. Wynik oznacza czas aktywnej symulacji — bez pauz i podsumowań. Postęp jest przechowywany w pamięci: odświeżenie strony rozpoczyna nową wyprawę.
@@ -34,7 +34,7 @@ Osiem biomów losuje się w tasowanych pulach: każda paleta występuje raz w pu
 
 ## Technologia i testy
 
-Czysty JavaScript, Canvas 2D i Web Audio API. Brak bibliotek wykonawczych, zewnętrznych obrazów i plików audio. Fizyka ma stały krok 1/120 s. Audio uruchamia się po interakcji użytkownika, a brak jego obsługi nie blokuje rozgrywki.
+`scene3d.js` tworzy modele bociana, wysp i przedmiotów oraz kamerę perspektywiczną. Tło biomu powstaje jako tekstura Canvas. Ruch i kolizje w obu widokach korzystają z tej samej symulacji w `game.js` z krokiem 1/120 s. Dźwięki Web Audio uruchamiają się po interakcji użytkownika.
 
 - `node game.test.cjs` — fizyka, kolizje, audio, jednorazowe zbieranie, reset, pauza, pełny przebieg poziomów 1–100 i finał.
 - `node levels.test.cjs` — 20 000 układów: granice, odstępy, miejsce startu, przedmioty, powtarzalność i różnorodność biomów.

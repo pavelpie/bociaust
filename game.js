@@ -2,6 +2,20 @@
   'use strict';
   const canvas = document.querySelector('#game');
   const ctx = canvas.getContext('2d');
+  let view3d;
+  if (window.createFlightView) {
+    import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js')
+      .then(THREE => {
+        view3d = window.createFlightView(THREE, canvas, useCanvas);
+        resize();
+      }).catch(useCanvas);
+  }
+  function useCanvas(error) {
+    console.warn('Bociaust — widok 2D', error);
+    view3d?.dispose();
+    view3d = null;
+    document.querySelector('#edition').textContent = 'FLIGHT STUDY / 2D';
+  }
   const overlay = document.querySelector('#overlay');
   const status = document.querySelector('#status');
   const altitude = document.querySelector('#altitude b');
@@ -76,18 +90,21 @@
   }
   function playCollectSound(type, complete) {
     if (muted || !audioContext || audioContext.state !== 'running' || !masterGain) return;
-    const base = {egg:660,flower:784,frog:523}[type];
-    const notes = complete ? [1,1.25,1.5,2] : [1,1.5];
-    notes.forEach((ratio,i) => {
-      const now = audioContext.currentTime + i*.075;
-      const tone=audioContext.createOscillator(), gain=audioContext.createGain();
-      tone.type='sine'; tone.frequency.setValueAtTime(base*ratio,now);
-      gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.18,now+.008);
-      gain.gain.exponentialRampToValueAtTime(.001,now+.22);
-      tone.connect(gain);gain.connect(masterGain);voices.add(tone);
-      tone.onended=()=>{voices.delete(tone);tone.disconnect();gain.disconnect();};
-      tone.start(now);tone.stop(now+.23);
-    });
+    const now=audioContext.currentTime;
+    const duration=complete?.27:.12;
+    const pop=audioContext.createOscillator(), air=audioContext.createBufferSource();
+    air.buffer=wingNoise;
+    const gain=audioContext.createGain(), rustle=audioContext.createGain();
+    pop.frequency.setValueAtTime({egg:880,flower:1150,frog:510}[type],now);
+    pop.frequency.exponentialRampToValueAtTime(85,now+duration*.75);
+    for (const [source,envelope,volume] of [[pop,gain,.25],[air,rustle,.035]]) {
+      envelope.gain.setValueAtTime(0,now);
+      envelope.gain.linearRampToValueAtTime(volume,now+.003);
+      envelope.gain.exponentialRampToValueAtTime(.0001,now+duration);
+      source.connect(envelope);envelope.connect(masterGain);voices.add(source);
+      source.onended=()=>{voices.delete(source);source.disconnect();envelope.disconnect();};
+      source.start(now);source.stop(now+duration);
+    }
   }
   soundButton.addEventListener('click', () => {
     muted = !muted;
@@ -275,6 +292,14 @@
     collectItems();updateHud();
   }
   function draw() {
+    if (view3d) {
+      try {
+        view3d.draw({platforms, biome, time, bird, particles, collectibleScale});
+        return;
+      } catch (error) {
+        useCanvas(error);
+      }
+    }
     ctx.clearRect(0,0,W,H);background();platforms.forEach(platform);platforms.forEach(collectible);
     for(let i=0;i<22;i++){const x=(noise(i+800)*W+Math.sin(time*.3+i)*15),y=180+noise(i+850)*330+Math.cos(time*.5+i)*10;ellipse(x,y,1.2,1.2,`rgba(218,231,166,${.12+(Math.sin(time+i)+1)*.12})`);}
     particles.forEach(p=>{ctx.globalAlpha=p.life/p.max;ellipse(p.x,p.y,2,1,p.color);});ctx.globalAlpha=1;stork();
@@ -282,6 +307,7 @@
   function resetBird(){stopSounds();const p=platforms[0];Object.assign(bird,{x:p.x+p.w/2,y:p.y-19,vx:0,vy:0,facing:1,grounded:true,wing:0});particles=[];flapClock=0;}
   function start(){
     unlockAudio();
+    overlay.classList.remove('ready');
     if(mode==='finished'){seed=Math.floor(Math.random()*4294967296);results=[];loadLevel(1);}
     else if(mode==='transition')loadLevel(level+1);
     const nextMode=mode==='paused'?resumeMode:'playing';
@@ -314,6 +340,7 @@
     canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
     const displayScale=Math.min((canvas.clientWidth||W)/W,(canvas.clientHeight||H)/H);
     collectibleScale=Math.max(1,20/(16*displayScale));
+    view3d?.resize(displayScale,dpr);
   }
   window.addEventListener('resize',resize);loadLevel(1);resize();
   function frame(now){if(!last)last=now;accumulator+=Math.min((now-last)/1000,.05);last=now;while(accumulator>=1/120){step(1/120);accumulator-=1/120;}draw();requestAnimationFrame(frame);}requestAnimationFrame(frame);
